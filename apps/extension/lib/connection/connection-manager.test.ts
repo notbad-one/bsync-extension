@@ -1,6 +1,6 @@
 // @ts-expect-error Bun's test runner provides this module; extension builds do not include Bun types.
 import { describe, expect, test } from 'bun:test';
-import { ConnectionManager, type ConnectionSocket } from './connection-manager';
+import { ConnectionManager, type ConnectionSocket } from '@bsync/sync-protocol/connection-manager';
 
 type Listener = (event: { data: unknown }) => void;
 

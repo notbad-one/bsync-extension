@@ -16,8 +16,6 @@ const inputPaths = [
   'bun.lock',
   'SOURCE_CODE_REVIEW.md',
   'apps/extension',
-  'apps/sync-server',
-  'apps/web',
   'packages/invite',
   'packages/sync-protocol',
   'packages/ui',

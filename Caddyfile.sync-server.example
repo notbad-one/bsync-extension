@@ -1,3 +1,0 @@
-sync.example.com {
-	reverse_proxy bsync-sync-server:8787
-}

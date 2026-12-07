@@ -30,8 +30,7 @@ jobs:
       - name: Test
         run: bun test
 
-      - name: Build extension and PWA
-        run: bun run build
-
-      - name: Validate PWA artifact
-        run: bun scripts/validate-web-pwa.ts
+      - name: Build Chrome and Firefox extensions
+        run: |
+          bun run build
+          bun run build:firefox

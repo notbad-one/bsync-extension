@@ -94,8 +94,6 @@ if (browserName === 'firefox') {
     'package.json',
     'bun.lock',
     'apps/extension/package.json',
-    'apps/web/package.json',
-    'apps/sync-server/package.json',
     'packages/invite/src/index.ts',
     'packages/sync-protocol/src/index.ts',
     'packages/ui/src/styles.css',

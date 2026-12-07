@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'wxt';
 
@@ -13,7 +14,7 @@ export default defineConfig({
   },
   vite: () => ({
     // WXT runs from apps/extension; public runtime config lives in the root .env.
-    envDir: new URL('../..', import.meta.url).pathname,
+    envDir: fileURLToPath(new URL('../..', import.meta.url)),
     plugins: [preact()],
   }),
   manifest: ({ browser }) => ({

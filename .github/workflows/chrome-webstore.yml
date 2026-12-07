@@ -117,33 +117,32 @@ jobs:
 
       - name: Require latest sync-server image build
         if: ${{ inputs.dry_run == false }}
-        env:
-          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          server_sha="$(git log -1 --format=%H -- \
-            apps/sync-server \
-            packages/sync-protocol \
-            Dockerfile.sync-server \
-            package.json \
-            bun.lock)"
-          run_id=""
-          for _ in {1..30}; do
-            run_id="$(gh run list \
-              --workflow sync-server-image.yml \
-              --branch main \
-              --commit "$server_sha" \
-              --limit 1 \
-              --json databaseId \
-              --jq '.[0].databaseId // empty')"
-            if [[ -n "$run_id" ]]; then break; fi
-            sleep 2
-          done
-          if [[ -z "$run_id" ]]; then
-            echo "No sync-server image build exists for relevant main commit $server_sha." >&2
+          server_sha="$(git ls-remote https://github.com/notbad-one/bsync-server.git refs/heads/main | cut -f1)"
+          if [[ -z "$server_sha" ]]; then
+            echo "Could not resolve the sync server main branch." >&2
             exit 1
           fi
-          gh run watch "$run_id" --exit-status
+
+          runs_url="https://api.github.com/repos/notbad-one/bsync-server/actions/workflows/sync-server-image.yml/runs"
+          for _ in {1..20}; do
+            run="$(curl --fail --silent --show-error --get "$runs_url" \
+              --data-urlencode "head_sha=$server_sha" --data "branch=main&per_page=1")"
+            if [[ "$(jq -r '.workflow_runs[0].status' <<< "$run")" == "completed" ]]; then
+              run_url="$(jq -r '.workflow_runs[0].html_url' <<< "$run")"
+              if [[ "$(jq -r '.workflow_runs[0].conclusion' <<< "$run")" == "success" ]]; then
+                echo "Sync server image build succeeded: $run_url"
+                exit 0
+              fi
+              echo "Sync server image build failed: $run_url" >&2
+              exit 1
+            fi
+            sleep 15
+          done
+
+          echo "No successful sync server image build for commit $server_sha." >&2
+          exit 1
 
       - name: Bump extension version
         id: version

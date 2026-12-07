@@ -1,40 +1,45 @@
-# BSync
+# BSync browser extension
 
 <p align="center">
   <img src="apps/extension/public/logo.svg" alt="BSync logo" width="160" height="160" />
 </p>
 
-Interactive browser sync overlay extension and Bun WebSocket relay.
+BSync synchronizes room navigation and media playback across Chrome and Firefox.
+This repository contains the WXT extension, its shared packages, and the store
+release workflows. The [WebSocket relay](https://github.com/notbad-one/bsync-server)
+and [invite PWA](https://github.com/notbad-one/bsync-web) run from their own repositories.
 
-## Workspaces
+## Local development
 
-- `apps/extension` - WXT + Preact browser extension.
-- `apps/sync-server` - Bun WebSocket relay server.
-- `packages/sync-protocol` - shared WebSocket protocol types.
-
-## Features
-
-- Preact popup for room, profile, status, overlay position, and compact mode.
-- Content-script overlay rendered in a Shadow DOM on every page.
-- Shared extension state via WXT storage, watched live by popup, overlay, and background.
-- WebSocket relay for shared room page focus and media playback synchronization.
-
-## Commands
+Install the locked dependencies with Bun 1.3.13 or newer. Copy `.env.example` to
+the repository root as `.env` to set the relay and web origins. The example uses
+the local relay on port 8787 and the invite web app on port 5173.
 
 ```sh
+bun install --frozen-lockfile
 bun run dev
-bun run dev:sync-server  # restarts on changes in apps/sync-server and packages/sync-protocol
-bun run build
-bun run compile
 bun run dev:firefox
-bun run build:firefox
-bun run publish:chrome
-bun run sync-server
+bun run compile
+bun test
 ```
 
-Load the generated development extension from `apps/extension/.output/chrome-mv3-dev`.
-Firefox MV3 development builds are generated in `apps/extension/.output/firefox-mv3-dev`.
-The local sync relay listens on `ws://localhost:8787`.
+Create distributable ZIPs and unpacked Manifest V3 builds with these commands.
+
+```sh
+bun run zip
+bun run zip:firefox
+```
+
+Artifacts are written to `apps/extension/.output`. Chrome can load
+`chrome-mv3` as an unpacked extension. Firefox can load
+`firefox-mv3/manifest.json` as a temporary add-on.
+
+### Shared packages
+
+The repositories keep local snapshots of shared packages so that each can
+install and build independently. Apply WebSocket protocol changes in both this
+repository and `bsync-server`. Apply invite codec and UI token changes here
+and in `bsync-web`.
 
 ## Chrome Web Store release
 

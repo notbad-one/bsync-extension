@@ -40,7 +40,7 @@ import {
   getReconnectDelayMs,
   shouldAcceptServerSequence,
 } from '@/lib/connection/reconnect-policy';
-import { ConnectionManager } from '@/lib/connection/connection-manager';
+import { ConnectionManager } from '@bsync/sync-protocol/connection-manager';
 import { shouldShowOverlayInActiveTab } from '@/lib/overlay-target';
 import {
   MediaRegistry,
