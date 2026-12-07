@@ -1,11 +1,11 @@
 # BSync browser extension
 
 <p align="center">
-  <img src="apps/extension/public/logo.svg" alt="BSync logo" width="160" height="160" />
+  <img src="public/logo.svg" alt="BSync logo" width="160" height="160" />
 </p>
 
 BSync synchronizes room navigation and media playback across Chrome and Firefox.
-This repository contains the WXT extension, its shared packages, and the store
+This repository contains the WXT extension, its local modules, and the store
 release workflows. The [WebSocket relay](https://github.com/notbad-one/bsync-server)
 and [invite PWA](https://github.com/notbad-one/bsync-web) run from their own repositories.
 
@@ -30,20 +30,20 @@ bun run zip
 bun run zip:firefox
 ```
 
-Artifacts are written to `apps/extension/.output`. Chrome can load
+Artifacts are written to `.output`. Chrome can load
 `chrome-mv3` as an unpacked extension. Firefox can load
 `firefox-mv3/manifest.json` as a temporary add-on.
 
-### Shared packages
+### Shared code
 
-The repositories keep local snapshots of shared packages so that each can
-install and build independently. Apply WebSocket protocol changes in both this
+The invite codec, WebSocket protocol and UI styles live in `lib/`.
+The server and web repositories keep their own copies of the shared code. Apply WebSocket protocol changes in both this
 repository and `bsync-server`. Apply invite codec and UI token changes here
 and in `bsync-web`.
 
 ## Chrome Web Store release
 
-Run the `Publish Chrome Web Store` workflow manually. It can bump `apps/extension/package.json`,
+Run the `Publish Chrome Web Store` workflow manually. It can bump `package.json`,
 build the Chrome zip, upload it through the Chrome Web Store API, publish it, and push a matching
 `vX.Y.Z` tag.
 

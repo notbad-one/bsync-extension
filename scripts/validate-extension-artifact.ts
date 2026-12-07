@@ -21,11 +21,10 @@ if (browserName !== 'chrome' && browserName !== 'firefox') {
 }
 
 const repositoryRoot = resolve(import.meta.dir, '..');
-const extensionRoot = resolve(repositoryRoot, 'apps/extension');
 const packageJson = JSON.parse(
-  await readFile(resolve(extensionRoot, 'package.json'), 'utf8'),
+  await readFile(resolve(repositoryRoot, 'package.json'), 'utf8'),
 ) as { version?: string };
-if (!packageJson.version) throw new Error('apps/extension/package.json has no version.');
+if (!packageJson.version) throw new Error('package.json has no version.');
 
 const expectedTag = `v${packageJson.version}`;
 const releaseTag = process.env.RELEASE_TAG;
@@ -33,7 +32,7 @@ if (releaseTag && releaseTag !== expectedTag) {
   throw new Error(`Release tag ${releaseTag} does not match extension version ${expectedTag}.`);
 }
 
-const outputRoot = resolve(extensionRoot, '.output');
+const outputRoot = resolve(repositoryRoot, '.output');
 const extensionPath = resolve(outputRoot, `bsync-${packageJson.version}-${browserName}.zip`);
 
 async function loadZip(path: string): Promise<{ bytes: Buffer; zip: JSZip }> {
@@ -93,10 +92,12 @@ if (browserName === 'firefox') {
     'BUILD_ENVIRONMENT.txt',
     'package.json',
     'bun.lock',
-    'apps/extension/package.json',
-    'packages/invite/src/index.ts',
-    'packages/sync-protocol/src/index.ts',
-    'packages/ui/src/styles.css',
+    'wxt.config.ts',
+    'tsconfig.json',
+    'entrypoints/background.ts',
+    'lib/invite/index.ts',
+    'lib/sync-protocol/index.ts',
+    'lib/ui/styles.css',
     'fonts/PixelGlobal-Regular.otf',
     'fonts/PixeloidMono.otf',
     'fonts/PixeloidSans.otf',

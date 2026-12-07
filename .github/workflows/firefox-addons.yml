@@ -106,7 +106,7 @@ jobs:
         id: version
         shell: bash
         run: |
-          version="$(bun -e "console.log((await Bun.file('apps/extension/package.json').json()).version)")"
+          version="$(bun -e "console.log((await Bun.file('package.json').json()).version)")"
 
           if [[ "$DRY_RUN" != "true" ]]; then
             if [[ "${{ github.ref_type }}" != "tag" || "${{ github.ref_name }}" != "v$version" ]]; then
@@ -127,7 +127,6 @@ jobs:
         run: bun run compile
 
       - name: Build Firefox extension zip
-        working-directory: apps/extension
         run: bun run zip:firefox
 
       - name: Validate Firefox artifacts
@@ -144,17 +143,18 @@ jobs:
           mkdir -p "$rebuild_root"
           unzip -q "${{ steps.artifacts.outputs.sources_zip }}" -d "$rebuild_root"
           pushd "$rebuild_root"
+          set -a
+          . ./BUILD_ENVIRONMENT.txt
+          set +a
           bun install --frozen-lockfile
-          bun run --cwd packages/sync-protocol compile
-          bun run --cwd packages/invite compile
-          bun run --cwd packages/ui compile
-          bun run --cwd apps/extension build:firefox
-          test -f apps/extension/.output/firefox-mv3/manifest.json
+          bun run compile
+          bun run build:firefox
+          test -f .output/firefox-mv3/manifest.json
           submitted_root="$RUNNER_TEMP/bsync-submitted-firefox"
           rm -rf "$submitted_root"
           mkdir -p "$submitted_root"
           unzip -q "${{ steps.artifacts.outputs.firefox_zip }}" -d "$submitted_root"
-          diff -qr "$submitted_root" apps/extension/.output/firefox-mv3
+          diff -qr "$submitted_root" .output/firefox-mv3
           popd
 
       - name: Save Firefox artifacts
@@ -168,7 +168,6 @@ jobs:
           retention-days: 30
 
       - name: Lint Firefox extension
-        working-directory: apps/extension
         run: bun run lint:firefox
 
       - name: Validate and publish to Firefox Add-ons

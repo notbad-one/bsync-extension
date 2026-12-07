@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
 const wxtPackage = JSON.parse(
-  await readFile(resolve(repositoryRoot, 'apps/extension/node_modules/wxt/package.json'), 'utf8'),
+  await readFile(resolve(repositoryRoot, 'node_modules/wxt/package.json'), 'utf8'),
 ) as { version?: string };
 const lockfile = await readFile(resolve(repositoryRoot, 'bun.lock'), 'utf8');
 const publisherVersion = lockfile.match(

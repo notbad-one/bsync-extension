@@ -3,22 +3,24 @@ import { relative, resolve, sep } from 'node:path';
 import JSZip from 'jszip';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
-const extensionRoot = resolve(repositoryRoot, 'apps/extension');
 const packageJson = JSON.parse(
-  await readFile(resolve(extensionRoot, 'package.json'), 'utf8'),
+  await readFile(resolve(repositoryRoot, 'package.json'), 'utf8'),
 ) as { version?: string };
 
-if (!packageJson.version) throw new Error('apps/extension/package.json has no version.');
+if (!packageJson.version) throw new Error('package.json has no version.');
 
 const excludedNames = new Set(['.output', '.wxt', 'node_modules']);
 const inputPaths = [
   'package.json',
   'bun.lock',
   'SOURCE_CODE_REVIEW.md',
-  'apps/extension',
-  'packages/invite',
-  'packages/sync-protocol',
-  'packages/ui',
+  'PRIVACY_POLICY.md',
+  'entrypoints',
+  'lib',
+  'public',
+  'release-config.json',
+  'tsconfig.json',
+  'wxt.config.ts',
   'fonts',
   'scripts/build-firefox-sources.ts',
 ];
@@ -52,12 +54,18 @@ async function addPath(path: string): Promise<void> {
 
 for (const path of inputPaths) await addPath(path);
 
+const publicBuildInputs = {
+  WXT_WS_SERVER: process.env.WXT_WS_SERVER,
+  WXT_PUBLIC_WEB_ORIGIN: process.env.WXT_PUBLIC_WEB_ORIGIN,
+  WXT_ALLOW_LOCAL_ENDPOINTS: process.env.WXT_ALLOW_LOCAL_ENDPOINTS,
+  WXT_FIREFOX_EXTENSION_ID: process.env.FIREFOX_EXTENSION_ID || process.env.WXT_FIREFOX_EXTENSION_ID,
+};
 zip.file(
   'BUILD_ENVIRONMENT.txt',
   [
-    `WXT_WS_SERVER=${process.env.WXT_WS_SERVER ?? ''}`,
-    `WXT_PUBLIC_WEB_ORIGIN=${process.env.WXT_PUBLIC_WEB_ORIGIN ?? ''}`,
-    `WXT_FIREFOX_EXTENSION_ID=${process.env.WXT_FIREFOX_EXTENSION_ID ?? process.env.FIREFOX_EXTENSION_ID ?? ''}`,
+    ...Object.entries(publicBuildInputs).flatMap(([name, value]) =>
+      value === undefined ? [] : `${name}='${value.replaceAll("'", "'\\''")}'`,
+    ),
     '',
     '# These values are public build inputs, not credentials. Export them before rebuilding.',
   ].join('\n'),
@@ -65,7 +73,7 @@ zip.file(
 );
 
 const outputPath = resolve(
-  extensionRoot,
+  repositoryRoot,
   `.output/bsync-${packageJson.version}-sources.zip`,
 );
 const archive = await zip.generateAsync({

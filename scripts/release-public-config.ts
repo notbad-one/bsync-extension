@@ -7,7 +7,7 @@ type ReleasePublicConfig = {
   firefoxExtensionId: string;
 };
 
-const path = resolve(import.meta.dir, '../apps/extension/release-config.json');
+const path = resolve(import.meta.dir, '../release-config.json');
 const mode = process.argv[2];
 
 if (mode === 'write') {

@@ -1,4 +1,4 @@
-import { createInviteUrl, validateInviteEnvelope } from '../packages/invite/src/index';
+import { createInviteUrl, validateInviteEnvelope } from '../lib/invite';
 
 const serverUrl = process.env.WXT_WS_SERVER?.trim() ?? '';
 const publicWebOrigin = process.env.WXT_PUBLIC_WEB_ORIGIN?.trim() ?? '';

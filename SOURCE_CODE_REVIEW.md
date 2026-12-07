@@ -11,25 +11,23 @@ set -a
 . ./BUILD_ENVIRONMENT.txt
 set +a
 bun install --frozen-lockfile
-bun run --cwd packages/sync-protocol compile
-bun run --cwd packages/invite compile
-bun run --cwd packages/ui compile
-bun run --cwd apps/extension build:firefox
+bun run compile
+bun run build:firefox
 ```
 
 The unpacked extension is written to
-`apps/extension/.output/firefox-mv3`. To create the submission ZIP as well, run:
+`.output/firefox-mv3`. To create the submission ZIP as well, run:
 
 ```sh
-bun run --cwd apps/extension zip:firefox
+bun run zip:firefox
 ```
 
 The extension archive is written to
-`apps/extension/.output/bsync-<version>-firefox.zip`. That command also creates
+`.output/bsync-<version>-firefox.zip`. That command also creates
 the matching reproducible source archive.
 
 The install is locked by `bun.lock`; WXT 0.20.25 is pinned in
-`apps/extension/package.json`. No minifier, compiler, dependency, or remote code
+`package.json`. No minifier, compiler, dependency, or remote code
 is downloaded by the compile/build commands after the frozen installation.
 
 ## AMO disclosure metadata

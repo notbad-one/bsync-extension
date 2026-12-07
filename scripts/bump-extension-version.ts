@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 type BumpKind = 'major' | 'minor' | 'patch' | 'none';
 
 const bumpKind = (process.argv[2] ?? 'patch') as BumpKind;
-const packagePath = resolve(import.meta.dir, '../apps/extension/package.json');
+const packagePath = resolve(import.meta.dir, '../package.json');
 
 function bumpVersion(version: string, kind: BumpKind): string {
   if (kind === 'none') return version;
@@ -29,7 +29,7 @@ const packageJson = JSON.parse(await readFile(packagePath, 'utf8')) as {
 };
 
 if (!packageJson.version) {
-  throw new Error('apps/extension/package.json has no version field.');
+  throw new Error('package.json has no version field.');
 }
 
 const previousVersion = packageJson.version;

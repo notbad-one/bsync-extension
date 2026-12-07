@@ -105,7 +105,7 @@ async function main() {
   const issuer = requireEnv('FIREFOX_JWT_ISSUER');
   const secret = requireEnv('FIREFOX_JWT_SECRET');
   const packageJson = JSON.parse(
-    await readFile(resolve(import.meta.dir, '../apps/extension/package.json'), 'utf8'),
+    await readFile(resolve(import.meta.dir, '../package.json'), 'utf8'),
   ) as { version?: string };
   if (!packageJson.version) throw new Error('Extension package version is missing.');
 
@@ -143,23 +143,24 @@ async function main() {
     method: 'POST',
     body: uploadForm,
   }) as UploadResponse;
-  if (!upload.uuid) throw new Error(`AMO upload response has no UUID: ${JSON.stringify(upload)}`);
-  console.log(`AMO upload UUID: ${upload.uuid}`);
+  const uploadUuid = upload.uuid;
+  if (!uploadUuid) throw new Error(`AMO upload response has no UUID: ${JSON.stringify(upload)}`);
+  console.log(`AMO upload UUID: ${uploadUuid}`);
 
   const deadline = Date.now() + VALIDATION_TIMEOUT_MS;
   while (!upload.processed && Date.now() < deadline) {
     await Bun.sleep(POLL_INTERVAL_MS);
-    upload = await requestJson(`${API_ROOT}/upload/${upload.uuid}/`, issuer, secret) as UploadResponse;
+    upload = await requestJson(`${API_ROOT}/upload/${uploadUuid}/`, issuer, secret) as UploadResponse;
     console.log(`AMO validation status: processed=${Boolean(upload.processed)} valid=${String(upload.valid)}`);
   }
 
   console.log('Full AMO validation report:');
   console.log(JSON.stringify(upload, null, 2));
-  if (!upload.processed) throw new Error(`AMO validation timed out for upload ${upload.uuid}.`);
-  if (!upload.valid) throw new Error(`AMO rejected upload ${upload.uuid}; see the full report above.`);
+  if (!upload.processed) throw new Error(`AMO validation timed out for upload ${uploadUuid}.`);
+  if (!upload.valid) throw new Error(`AMO rejected upload ${uploadUuid}; see the full report above.`);
 
   const versionForm = new FormData();
-  versionForm.set('upload', upload.uuid);
+  versionForm.set('upload', uploadUuid);
   versionForm.set('source', await fileBlob(sourcesPath), basename(sourcesPath));
   const version = await requestJson(addonUrl + 'versions/', issuer, secret, {
     method: 'POST',
