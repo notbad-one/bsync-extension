@@ -3,17 +3,12 @@ import {
   isBsyncWebBridgeRequest,
   type BsyncWebBridgeResponse,
 } from '@bsync/invite';
+import { getPublicWebOrigin } from '../../lib/public-web-origin';
 
 const MAX_SEEN_REQUESTS = 128;
 
 function getAllowedOrigin(): string | null {
-  const configured = import.meta.env.WXT_PUBLIC_WEB_ORIGIN;
-  if (!configured) return null;
-  try {
-    return new URL(configured).origin;
-  } catch {
-    return null;
-  }
+  return getPublicWebOrigin(import.meta.env.WXT_PUBLIC_WEB_ORIGIN);
 }
 
 export function startWebInviteBridge(): () => void {

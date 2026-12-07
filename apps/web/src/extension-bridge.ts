@@ -9,6 +9,7 @@ import {
 export { isBsyncWebBridgeResponse as isExtensionBridgeResponse } from '@bsync/invite';
 
 const REQUEST_TIMEOUT_MS = 1_500;
+const REQUEST_RETRY_MS = 150;
 let extensionNonce: string | null = null;
 
 function createRequestId(): string {
@@ -20,7 +21,10 @@ function requestExtension(
   timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<BsyncWebBridgeResponse> {
   return new Promise((resolve, reject) => {
+    const send = () => window.postMessage(request, window.location.origin);
+    const retry = window.setInterval(send, REQUEST_RETRY_MS);
     const timeout = window.setTimeout(() => {
+      window.clearInterval(retry);
       window.removeEventListener('message', receive);
       reject(new Error('BSync extension did not respond'));
     }, timeoutMs);
@@ -28,13 +32,14 @@ function requestExtension(
     function receive(event: MessageEvent<unknown>): void {
       if (event.source !== window || event.origin !== window.location.origin) return;
       if (!isBsyncWebBridgeResponse(event.data) || event.data.requestId !== request.requestId) return;
+      window.clearInterval(retry);
       window.clearTimeout(timeout);
       window.removeEventListener('message', receive);
       resolve(event.data);
     }
 
     window.addEventListener('message', receive);
-    window.postMessage(request, window.location.origin);
+    send();
   });
 }
 

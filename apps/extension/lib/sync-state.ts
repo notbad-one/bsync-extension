@@ -4,7 +4,6 @@ import {
   canonicalRoomPageUrl,
   isRoomTargetUrl,
   normalizeSyncUrl,
-  sanitizeObservedPageUrl,
 } from './navigation/normalized-url';
 import { normalizeTrustedDomain } from './navigation/trusted-domain';
 import { createProtocolMessage, isBsyncWsServerMessage } from '@bsync/sync-protocol';
@@ -42,6 +41,13 @@ export type {
 };
 export { canonicalRoomPageUrl, isRoomTargetUrl, normalizeSyncUrl };
 export { normalizeTrustedDomain };
+export { createRoomTargetPage } from './room-target-page';
+export {
+  createGuestTargetPageState,
+  isRoomTargetTrustedForCurrentTab,
+  mergeRoomTargetPageForFocus,
+} from './room-focus';
+export type { GuestTargetPageResolution } from './room-focus';
 
 export interface SyncActivity {
   id: string;
@@ -557,7 +563,14 @@ export function isRoomBoundPage(state: SyncState, pageUrl: string): boolean {
 export function shouldShowOverlayOnPage(state: SyncState, pageUrl: string): boolean {
   const resolved = resolveSyncState(state);
 
-  if (!resolved.enabled || !resolved.overlayVisible) return false;
+  if (
+    !resolved.enabled ||
+    !resolved.overlayVisible ||
+    !resolved.transportEnabled ||
+    resolved.roomRole === 'none'
+  ) {
+    return false;
+  }
   if (resolved.roomRole !== 'host' && resolved.pendingFocusRequest) return true;
   return isRoomTargetUrl(resolved.targetPage, pageUrl);
 }
@@ -645,39 +658,6 @@ export function getTabPageLabel(tabState: TabSyncState | null | undefined): stri
   return tabState.hostname ? `${title} · ${tabState.hostname}` : title;
 }
 
-export function createRoomTargetPage(page: Pick<TabSyncState, 'title' | 'url' | 'hostname'>): RoomTargetPage {
-  const url = sanitizeObservedPageUrl(page.url);
-  const parsed = new URL(url);
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error('Open an HTTP(S) page before creating or focusing a room');
-  }
-  return {
-    title: page.title || parsed.hostname || 'Untitled page',
-    url,
-    normalizedUrl: normalizeSyncUrl(url),
-    hostname: parsed.hostname,
-    createdAt: Date.now(),
-  };
-}
-
-export function mergeRoomTargetPageForFocus(
-  currentTarget: RoomTargetPage | null,
-  nextTarget: RoomTargetPage,
-  pageUrl: string,
-): RoomTargetPage {
-  if (currentTarget && isRoomTargetUrl(currentTarget, pageUrl)) {
-    return {
-      ...currentTarget,
-      title: nextTarget.title,
-      url: nextTarget.url,
-      hostname: nextTarget.hostname,
-      normalizedUrl: nextTarget.normalizedUrl,
-    };
-  }
-
-  return nextTarget;
-}
-
 export function resolveInRoomSyncStatus(
   state: SyncState,
   transportStatus: TransportStatus = state.transportStatus,
@@ -702,69 +682,6 @@ export function resolveFocusRequestSource(
   request: RoomFocusRequest | null | undefined,
 ): FocusRequestSource {
   return request?.source ?? 'focus';
-}
-
-export type GuestTargetPageResolution = Pick<SyncState, 'targetPage' | 'pendingFocusRequest'> & {
-  openInCurrentTab: boolean;
-};
-
-export function isRoomTargetTrustedForCurrentTab(
-  targetPage: RoomTargetPage,
-  activeTabUrl: string | undefined,
-  trustedDomains: string[],
-): boolean {
-  if (!activeTabUrl) return false;
-  if (resolveRoomPageOpenTarget('current', activeTabUrl, trustedDomains) !== 'current') {
-    return false;
-  }
-
-  const targetHostname = targetPage.hostname || getHostnameFromUrl(targetPage.url);
-  if (!targetHostname) return false;
-
-  return isTrustedHostname(targetHostname, trustedDomains);
-}
-
-export function createGuestTargetPageState(
-  state: SyncState,
-  targetPage: RoomTargetPage,
-  source: FocusRequestSource,
-  activeTabUrl: string | undefined,
-  trustedDomains: string[] = [],
-): GuestTargetPageResolution {
-  if (state.roomRole !== 'guest') {
-    return {
-      targetPage: state.targetPage ?? targetPage,
-      pendingFocusRequest: state.pendingFocusRequest,
-      openInCurrentTab: false,
-    };
-  }
-
-  if (activeTabUrl && isRoomTargetUrl(targetPage, activeTabUrl)) {
-    return {
-      targetPage,
-      pendingFocusRequest: null,
-      openInCurrentTab: false,
-    };
-  }
-
-  if (isRoomTargetTrustedForCurrentTab(targetPage, activeTabUrl, trustedDomains)) {
-    return {
-      targetPage,
-      pendingFocusRequest: null,
-      openInCurrentTab: true,
-    };
-  }
-
-  return {
-    targetPage: state.targetPage,
-    pendingFocusRequest: {
-      id: `${state.roomCode}-${targetPage.createdAt}-${source}`,
-      targetPage,
-      requestedAt: Date.now(),
-      source,
-    },
-    openInCurrentTab: false,
-  };
 }
 
 export function normalizeRoomCode(roomCode: string): string {

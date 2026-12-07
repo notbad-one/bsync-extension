@@ -81,7 +81,7 @@ export class RoomManager<Peer> {
 
   receive(peer: Peer, rawMessage: unknown): void {
     if (!isBsyncWsClientMessage(rawMessage)) {
-      this.sendError(peer, 'invalid-message', 'Message does not match protocol v2', undefined, false);
+      this.sendError(peer, 'invalid-message', describeInvalidMessage(rawMessage), undefined, false);
       return;
     }
 
@@ -447,4 +447,65 @@ export class RoomManager<Peer> {
   ): void {
     this.send(peer, 'error', { code, message, requestMessageId, retryable });
   }
+}
+
+function describeInvalidMessage(rawMessage: unknown): string {
+  if (!isRecord(rawMessage)) return 'Message does not match protocol v2';
+
+  const type = describeScalar(rawMessage.type);
+  const protocolVersion = describeScalar(rawMessage.protocolVersion);
+  const messageId = describeScalar(rawMessage.messageId);
+  const keys = describeKeys(rawMessage);
+  const payloadKeys = isRecord(rawMessage.payload) ? `, payloadKeys=[${describeKeys(rawMessage.payload)}]` : '';
+  const failure = describeMessageFailure(rawMessage);
+  return `Message does not match protocol v2 (type=${type}, protocolVersion=${protocolVersion}, messageId=${messageId}, keys=[${keys}]${payloadKeys}, failedField=${failure.field}, reason=${failure.reason})`;
+}
+
+function describeMessageFailure(message: Record<string, unknown>): { field: string; reason: string } {
+  if (message.type !== 'room:create' || !isRecord(message.payload)) {
+    return { field: 'message', reason: 'schema validation failed' };
+  }
+
+  const targetPage = message.payload.targetPage;
+  if (targetPage === null) return { field: 'message', reason: 'schema validation failed' };
+  if (!isRecord(targetPage)) return { field: 'payload.targetPage', reason: 'must be an object or null' };
+
+  const url = parseHttpUrl(targetPage.url);
+  const normalizedUrl = parseHttpUrl(targetPage.normalizedUrl);
+  if (!url) return { field: 'payload.targetPage.url', reason: 'must be an HTTP(S) URL' };
+  if (!normalizedUrl) {
+    return { field: 'payload.targetPage.normalizedUrl', reason: 'must be an HTTP(S) URL' };
+  }
+  if (targetPage.hostname !== url.hostname || normalizedUrl.hostname !== url.hostname) {
+    return {
+      field: 'payload.targetPage.hostname',
+      reason: 'must match url and normalizedUrl hostnames',
+    };
+  }
+
+  return { field: 'message', reason: 'schema validation failed' };
+}
+
+function parseHttpUrl(value: unknown): URL | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function describeScalar(value: unknown): string {
+  if (typeof value === 'string') return value.slice(0, 128);
+  if (typeof value === 'number' || typeof value === 'boolean' || value === null) return String(value);
+  return 'missing';
+}
+
+function describeKeys(value: Record<string, unknown>): string {
+  return Object.keys(value).sort().slice(0, 20).map((key) => key.slice(0, 64)).join(',');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }

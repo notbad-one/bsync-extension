@@ -69,6 +69,51 @@ function createRoom(harness: ReturnType<typeof createHarness>) {
 }
 
 describe('server-authoritative room lifecycle', () => {
+  test('reports safe envelope diagnostics for an invalid message', () => {
+    const harness = createHarness();
+    harness.manager.receive('peer', {
+      protocolVersion: 2,
+      type: 'room:focus',
+      messageId: 'message-1',
+      sentAt: 1,
+      payload: { targetPage: null, inviteToken: 'secret-token' },
+    });
+
+    expect(harness.last('peer')).toMatchObject({
+      type: 'error',
+      payload: {
+        code: 'invalid-message',
+        message:
+          'Message does not match protocol v2 (type=room:focus, protocolVersion=2, messageId=message-1, keys=[messageId,payload,protocolVersion,sentAt,type], payloadKeys=[inviteToken,targetPage], failedField=message, reason=schema validation failed)',
+      },
+    });
+  });
+
+  test('reports a hostname mismatch without exposing target URLs', () => {
+    const harness = createHarness();
+    harness.manager.receive('peer', createProtocolMessage('room:create', {
+      displayName: 'Host',
+      targetPage: {
+        ...targetPage,
+        url: 'https://www.example.com/watch',
+        normalizedUrl: 'https://example.com/watch',
+        hostname: 'www.example.com',
+      },
+    }));
+
+    const response = harness.last('peer');
+    expect(response?.type).toBe('error');
+    if (response?.type !== 'error') throw new Error('Expected invalid-message response');
+    expect(response.payload.code).toBe('invalid-message');
+    expect(response.payload.message).toContain(
+      'Message does not match protocol v2 (type=room:create, protocolVersion=2, messageId=',
+    );
+    expect(response.payload.message).toContain(
+      'failedField=payload.targetPage.hostname, reason=must match url and normalizedUrl hostnames',
+    );
+    expect(response.payload.message).not.toContain('https://');
+  });
+
   test('enforces room and participant capacity limits', () => {
     const roomLimited = createHarness({ maxRooms: 1 });
     createRoom(roomLimited);

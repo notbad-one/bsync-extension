@@ -9,6 +9,7 @@
   overflow-y: auto;
   color: var(--text-primary);
   background: var(--bg-0);
+  font-family: var(--font-ui);
   scrollbar-color: var(--border-default) var(--bg-0);
   scrollbar-width: thin;
 }
@@ -75,7 +76,7 @@ button {
   border: 1px solid var(--border-default);
   border-radius: 1px;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
@@ -100,7 +101,7 @@ input {
   border: 1px solid var(--border-default);
   border-radius: 1px;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   outline: none;
 }
 
@@ -149,14 +150,15 @@ input[aria-invalid='true'] { border-color: var(--danger); }
 .join-box .invite-error { grid-column: 1 / -1; }
 .room-choice span, .join-box label span, .settings-label, .settings-field > span {
   color: var(--text-primary);
-  font-size: 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 700;
 }
 
 small,
 .empty,
 .field-error,
-.invite-error { color: var(--text-secondary); font-size: 10px; line-height: 1.45; }
+.invite-error { color: var(--text-secondary); font-size: 11px; line-height: 1.45; }
 .invite-error, .field-error { margin: 0; color: var(--danger); }
 
 .current-room > span,
@@ -164,15 +166,17 @@ small,
 .room-target > span,
 .metrics span,
 .system-summary span,
-.field-row > span,
-.section-title > span,
-.settings-label {
+.section-title > span {
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+.field-row > span,
+.settings-label { font-family: var(--font-ui); }
+.field-row > span { font-size: 11px; }
 
 .current-room > strong {
   overflow: hidden;
@@ -187,10 +191,15 @@ small,
 .room-target strong {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.active-tab small,
+.room-target small,
+.focus-request-url { font-family: var(--font-mono); }
 
 .status-pill,
 .transport-pill {
@@ -202,7 +211,7 @@ small,
   border: 1px solid var(--border-default);
   border-radius: 1px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -224,7 +233,7 @@ small,
 .follow-state.is-on { border-color: var(--success); background: color-mix(in srgb, var(--success) 5%, var(--bg-1)); }
 .focus-request { border-color: var(--accent-cyan); background: color-mix(in srgb, var(--accent-cyan) 5%, var(--bg-1)); }
 .focus-request strong, .focus-request-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.focus-request span { font-size: 11px; font-weight: 700; }
+.focus-request span { font-size: 12px; font-weight: 700; }
 .button-row, .current-room-status { flex-wrap: wrap; }
 .button-row button { flex: 1; }
 .current-room button { margin-top: 3px; }
@@ -251,7 +260,7 @@ small,
   overflow: hidden;
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   text-overflow: ellipsis;
   text-transform: uppercase;
@@ -259,8 +268,8 @@ small,
 }
 
 .transport-error { display: grid; gap: 4px; padding: 9px; color: var(--danger); border-color: var(--danger); }
-.transport-error span { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; }
-.transport-error strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.transport-error span { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; }
+.transport-error strong { overflow: hidden; font-family: var(--font-mono); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 
 .settings-panel { gap: 12px; }
 .settings-header { border-bottom: 1px solid var(--border-subtle); padding-bottom: 9px; }
@@ -276,7 +285,7 @@ small,
 
 .trusted-domain-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .trusted-domain-item { display: flex; min-height: 34px; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; background: var(--bg-1); border: 1px solid var(--border-subtle); }
-.trusted-domain-name { overflow: hidden; font-family: var(--font-mono); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.trusted-domain-name { overflow: hidden; font-family: var(--font-mono); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .trusted-domain-actions { flex: 0 0 auto; }
 .trusted-domain-separator { color: var(--border-default); }
 .link-button { min-height: auto; height: auto; padding: 2px; color: var(--accent-cyan); background: transparent; border: 0; }
@@ -286,14 +295,14 @@ small,
 .trusted-domain-add { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
 .danger-zone { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 5%, var(--bg-1)); }
 .reset-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.reset-confirmation > span { color: var(--danger); font-size: 11px; font-weight: 700; }
+.reset-confirmation > span { color: var(--danger); font-size: 12px; font-weight: 700; }
 .activity-item { display: grid; grid-template-columns: 7px 1fr auto; gap: 7px; align-items: center; min-height: 25px; }
 .activity-item > span { width: 7px; height: 7px; border: 1px solid var(--text-muted); }
 .activity-item--success > span { border-color: var(--success); background: var(--success); }
 .activity-item--warning > span { border-color: var(--warning); background: var(--warning); }
 .activity-item--error > span { border-color: var(--danger); background: var(--danger); }
-.activity-item p { overflow: hidden; margin: 0; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.activity-item time { color: var(--text-muted); font-family: var(--font-mono); font-size: 9px; }
+.activity-item p { overflow: hidden; margin: 0; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.activity-item time { color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; }
 .empty { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {

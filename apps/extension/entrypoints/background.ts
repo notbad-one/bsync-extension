@@ -35,11 +35,13 @@ import {
   type BsyncStateSyncMessage,
   type SyncState,
 } from '@/lib/sync-state';
+import { getPublicWebOrigin } from '@/lib/public-web-origin';
 import {
   getReconnectDelayMs,
   shouldAcceptServerSequence,
 } from '@/lib/connection/reconnect-policy';
 import { ConnectionManager } from '@/lib/connection/connection-manager';
+import { shouldShowOverlayInActiveTab } from '@/lib/overlay-target';
 import {
   MediaRegistry,
   type MediaCandidateIdentity,
@@ -182,13 +184,13 @@ function isAllowedWebSocketServerUrl(value: string): boolean {
 }
 
 function isAllowedPublicWebPage(value: string | undefined): boolean {
-  const configured = import.meta.env.WXT_PUBLIC_WEB_ORIGIN;
+  const configured = getPublicWebOrigin(import.meta.env.WXT_PUBLIC_WEB_ORIGIN);
   if (!configured || !value) return false;
   try {
     const actual = new URL(value);
     const invitePath = actual.pathname.replace(/\/$/u, '').replace(/\/index\.html$/u, '');
     return (
-      actual.origin === new URL(configured).origin &&
+      actual.origin === configured &&
       invitePath === '/invite'
     );
   } catch {
@@ -221,29 +223,47 @@ export default defineBackground(() => {
   const pendingGuestSyncUrls = new Set<string>();
   let previousWatchState: SyncState | null = null;
   let stateBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastOverlayTabId: number | null = null;
   let activeProtocolSession: ProtocolSessionState = DEFAULT_PROTOCOL_SESSION;
   let initializationPromise: Promise<unknown> = Promise.resolve();
   let connection: ConnectionManager<BsyncWsServerMessage, BsyncWsClientMessage>;
+
+  const stateForOverlayTab = (state: SyncState, tabId: number, activeTabId: number | null) => ({
+    ...resolveSyncState(state),
+    overlayVisible: shouldShowOverlayInActiveTab(
+      resolveSyncState(state),
+      activeProtocolSession,
+      tabId === activeTabId,
+    ),
+  });
+
+  const syncOverlayToActiveTab = async (state: SyncState) => {
+    const [activeTab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+    const activeTabId = activeTab?.id ?? null;
+    const previousTabId = lastOverlayTabId;
+    lastOverlayTabId = activeTabId;
+
+    if (previousTabId != null && previousTabId !== activeTabId) {
+      await sendMessageToAllTabFrames(previousTabId, {
+        type: 'bsync:state-sync',
+        payload: stateForOverlayTab(state, previousTabId, null),
+      } satisfies BsyncStateSyncMessage);
+    }
+
+    if (activeTabId != null) {
+      await sendMessageToAllTabFrames(activeTabId, {
+        type: 'bsync:state-sync',
+        payload: stateForOverlayTab(state, activeTabId, activeTabId),
+      } satisfies BsyncStateSyncMessage);
+    }
+  };
 
   const broadcastSyncState = (state: SyncState) => {
     if (stateBroadcastTimer) clearTimeout(stateBroadcastTimer);
 
     stateBroadcastTimer = setTimeout(() => {
       stateBroadcastTimer = null;
-      const payload = resolveSyncState(state);
-
-      browser.tabs
-        .query({})
-        .then((tabs) => {
-          for (const tab of tabs) {
-            if (tab.id == null) continue;
-            void sendMessageToAllTabFrames(tab.id, {
-              type: 'bsync:state-sync',
-              payload,
-            } satisfies BsyncStateSyncMessage);
-          }
-        })
-        .catch(console.error);
+      syncOverlayToActiveTab(state).catch(console.error);
     }, 32);
   };
 
@@ -287,6 +307,28 @@ export default defineBackground(() => {
 
     activityLogAt.set(key, now);
     patchSyncState((state) => addActivity(state, label, tone)).catch(console.error);
+  };
+
+  const debugEvent = (
+    event: string,
+    options: {
+      reason?: string;
+      tabId?: number | null;
+      frameId?: number | null;
+      mediaKey?: string | null;
+    } = {},
+  ) => {
+    if (!activeState?.debugMode) return;
+    console.debug('BSync debug', {
+      sessionId: activeState.clientId,
+      roomId: activeProtocolSession.roomId,
+      tabId: options.tabId ?? null,
+      frameId: options.frameId ?? null,
+      mediaKey: options.mediaKey ?? null,
+      event,
+      reason: options.reason ?? null,
+      timestamp: Date.now(),
+    });
   };
 
   const getSelectedMedia = (snapshot: MediaSelectionSnapshot): MediaSyncState | null => {
@@ -403,12 +445,15 @@ export default defineBackground(() => {
       media.duration ?? 'live',
     ].join('|');
 
+  const protocolTargetPage = (targetPage: RoomTargetPage): RoomTargetPage =>
+    targetPage.title.length <= 300 ? targetPage : { ...targetPage, title: targetPage.title.slice(0, 300) };
+
   const publishRoomTarget = (state: SyncState) => {
     const targetKey = makeRoomTargetKey(state);
     if (targetKey === lastRoomTargetKey || !state.targetPage || state.roomRole !== 'host') return;
 
     lastRoomTargetKey = targetKey;
-    send(createProtocolMessage('room:focus', { targetPage: state.targetPage }));
+    send(createProtocolMessage('room:focus', { targetPage: protocolTargetPage(state.targetPage) }));
   };
 
   const publishMediaState = (state: SyncState, media: MediaSyncState | null) => {
@@ -540,7 +585,13 @@ export default defineBackground(() => {
     const trustedDomains = baseState.trustedDomains ?? [];
     const pageState =
       snapshot.role === 'guest' && snapshot.targetPage
-        ? createGuestTargetPageState(baseState, snapshot.targetPage, 'join', activeTabUrl, trustedDomains)
+        ? createGuestTargetPageState(
+            { ...baseState, roomCode: snapshot.roomId, roomRole: 'guest' },
+            snapshot.targetPage,
+            initial ? 'join' : 'focus',
+            activeTabUrl,
+            trustedDomains,
+          )
         : {
             targetPage: snapshot.targetPage,
             pendingFocusRequest: null,
@@ -1143,7 +1194,7 @@ export default defineBackground(() => {
       send(
         createProtocolMessage('room:create', {
           displayName,
-          targetPage: activeProtocolSession.pending.targetPage,
+          targetPage: protocolTargetPage(activeProtocolSession.pending.targetPage),
         }),
       );
       return;
@@ -1173,7 +1224,10 @@ export default defineBackground(() => {
     onMessage: (message) => handleServerMessage(message),
     createHeartbeat: (now) => createProtocolMessage('ping', { pingSentAt: now }),
     getReconnectDelayMs,
-    onConnecting: ({ reconnecting }) => {
+    onConnecting: ({ reconnecting, attempt }) => {
+      debugEvent(reconnecting ? 'connection.retry' : 'connection.open', {
+        reason: reconnecting ? `attempt-${attempt}` : 'connecting',
+      });
       patchSyncState((current) => ({
         ...current,
         transportStatus: 'connecting',
@@ -1183,6 +1237,7 @@ export default defineBackground(() => {
       })).catch(console.error);
     },
     onOpen: ({ url }) => {
+      debugEvent('connection.open', { reason: new URL(url).hostname });
       patchSyncState((current) =>
         addActivity(
           {
@@ -1206,6 +1261,7 @@ export default defineBackground(() => {
       })).catch(console.error);
     },
     onClose: ({ reason, willReconnect }) => {
+      debugEvent('connection.close', { reason: willReconnect ? `${reason}:retrying` : reason });
       if (!willReconnect) return;
       patchSyncState((current) => ({
         ...current,
@@ -1370,6 +1426,7 @@ export default defineBackground(() => {
 
   protocolSessionItem.watch((session) => {
     activeProtocolSession = session;
+    syncStateItem.getValue().then(broadcastSyncState).catch(console.error);
   });
 
   const joinFromInvite = (value: unknown) => {
@@ -1414,9 +1471,15 @@ export default defineBackground(() => {
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type === 'bsync:get-state') {
-      return syncStateItem.getValue().then((state) => ({
+      return Promise.all([
+        syncStateItem.getValue(),
+        browser.tabs.query({ active: true, lastFocusedWindow: true }),
+      ]).then(([state, [activeTab]]) => ({
         type: 'bsync:state-sync',
-        payload: resolveSyncState(state),
+        payload:
+          sender.tab?.id == null
+            ? resolveSyncState(state)
+            : stateForOverlayTab(state, sender.tab.id, activeTab?.id ?? null),
       } satisfies BsyncStateSyncMessage));
     }
 
@@ -1523,12 +1586,15 @@ export default defineBackground(() => {
     }
 
     if (message?.type === 'bsync:content-ready' && sender.tab?.id != null) {
-      void syncStateItem.getValue().then((state) => {
+      void Promise.all([
+        syncStateItem.getValue(),
+        browser.tabs.query({ active: true, lastFocusedWindow: true }),
+      ]).then(([state, [activeTab]]) => {
         void sendMessageToAllTabFrames(sender.tab!.id!, {
           type: 'bsync:state-sync',
-          payload: resolveSyncState(state),
+          payload: stateForOverlayTab(state, sender.tab!.id!, activeTab?.id ?? null),
         } satisfies BsyncStateSyncMessage);
-      });
+      }).catch(console.error);
       return;
     }
 
@@ -1594,6 +1660,14 @@ export default defineBackground(() => {
         },
         now,
       );
+      debugEvent('media.candidate.add', {
+        tabId,
+        frameId,
+        mediaKey: identity.mediaKey,
+        reason: selection.candidate
+          ? `selected=${selection.candidate.frameId}:${selection.candidate.mediaKey}`
+          : selection.status,
+      });
       notifySelectedLocalMedia(tabId, selection);
 
       if (selection.candidate && makeMediaCandidateIdentityKey(selection.candidate) === identityKey) {
@@ -1627,6 +1701,12 @@ export default defineBackground(() => {
       userActionRequiredCandidates.delete(identityKey);
       syncMediaActionRequired();
       const selection = mediaRegistry.remove(identity, Date.now());
+      debugEvent('media.candidate.remove', {
+        tabId: identity.tabId,
+        frameId: identity.frameId,
+        mediaKey: identity.mediaKey,
+        reason: selection.status,
+      });
       notifySelectedLocalMedia(sender.tab.id, selection);
       publishSelectedLocalMedia(selection);
       return;
@@ -1662,6 +1742,12 @@ export default defineBackground(() => {
         `media:applied:${sender.tab.id}`,
         MEDIA_ACTIVITY_THROTTLE_MS,
       );
+      debugEvent('media.apply', {
+        tabId: sender.tab.id,
+        frameId: sender.frameId ?? 0,
+        mediaKey: appliedCandidate.mediaKey,
+        reason: `drift=${message.payload.driftSeconds}`,
+      });
       return;
     }
 
@@ -1685,6 +1771,12 @@ export default defineBackground(() => {
           'warning',
           `media:apply-user-action-required:${candidateKey ?? sender.tab.id}`,
         );
+        debugEvent('media.apply.blocked', {
+          tabId: sender.tab.id,
+          frameId: sender.frameId ?? 0,
+          mediaKey: selected.mediaKey,
+          reason: message.payload.reason,
+        });
         return;
       }
 
@@ -1694,6 +1786,11 @@ export default defineBackground(() => {
         `media:apply-failed:${sender.tab.id}`,
         MEDIA_ACTIVITY_THROTTLE_MS,
       );
+      debugEvent('media.apply.blocked', {
+        tabId: sender.tab.id,
+        frameId: sender.frameId ?? 0,
+        reason: message.payload.reason,
+      });
       return;
     }
 
@@ -1776,6 +1873,24 @@ export default defineBackground(() => {
 
   browser.tabs.onActivated.addListener(({ tabId }) => {
     syncTabStateFromBrowser(tabId).catch(console.error);
+    syncStateItem.getValue().then(syncOverlayToActiveTab).catch(console.error);
+  });
+
+  browser.windows.onFocusChanged.addListener((windowId) => {
+    if (windowId === browser.windows.WINDOW_ID_NONE) {
+      const previousTabId = lastOverlayTabId;
+      lastOverlayTabId = null;
+      if (previousTabId != null) {
+        syncStateItem.getValue().then((state) =>
+          sendMessageToAllTabFrames(previousTabId, {
+            type: 'bsync:state-sync',
+            payload: stateForOverlayTab(state, previousTabId, null),
+          } satisfies BsyncStateSyncMessage),
+        ).catch(console.error);
+      }
+      return;
+    }
+    syncStateItem.getValue().then(syncOverlayToActiveTab).catch(console.error);
   });
 
   browser.tabs.onUpdated.addListener((tabId, changeInfo) => {

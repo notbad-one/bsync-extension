@@ -12,6 +12,8 @@ export default defineConfig({
     name: 'bsync',
   },
   vite: () => ({
+    // WXT runs from apps/extension; public runtime config lives in the root .env.
+    envDir: new URL('../..', import.meta.url).pathname,
     plugins: [preact()],
   }),
   manifest: ({ browser }) => ({

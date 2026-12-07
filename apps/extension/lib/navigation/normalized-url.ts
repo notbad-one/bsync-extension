@@ -37,7 +37,6 @@ function normalizeRoomAuthority(authority: string): string | null {
   const colonIndex = hostPort.lastIndexOf(':');
   const hasPort = colonIndex > -1 && hostPort.indexOf(':') === colonIndex;
   const hostname = (hasPort ? hostPort.slice(0, colonIndex) : hostPort)
-    .replace(/^www\./i, '')
     .toLowerCase();
   const port = hasPort ? hostPort.slice(colonIndex) : '';
   return hostname ? `${hostname}${port}` : null;

@@ -32,3 +32,6 @@ jobs:
 
       - name: Build extension and PWA
         run: bun run build
+
+      - name: Validate PWA artifact
+        run: bun scripts/validate-web-pwa.ts

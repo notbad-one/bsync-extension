@@ -1,0 +1,54 @@
+@font-face {
+  font-family: "PixelGlobal";
+  src: url("../../../fonts/PixelGlobal-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pixeloid Sans";
+  src: url("../../../fonts/PixeloidSans.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pixeloid Sans";
+  src: url("../../../fonts/PixeloidSans-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pixeloid Mono";
+  src: url("../../../fonts/PixeloidMono.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:host,
+:root.bsync-theme {
+  --bg-0: #07090d;
+  --bg-1: #0b0f15;
+  --surface-0: #0e131b;
+  --surface-1: #121923;
+  --border-subtle: #232d3a;
+  --border-default: #344154;
+  --border-active: #65f3ff;
+  --text-primary: #f1f6fa;
+  --text-secondary: #9aa8b7;
+  --text-muted: #687484;
+  --accent-cyan: #65f3ff;
+  --accent-magenta: #ff4fb8;
+  --success: #99ff68;
+  --warning: #ffc857;
+  --danger: #ff5d6c;
+  --font-logo: "PixelGlobal", sans-serif;
+  --font-ui: "Pixeloid Sans", sans-serif;
+  --font-mono: "Pixeloid Mono", monospace;
+  --transition-fast: 150ms;
+}

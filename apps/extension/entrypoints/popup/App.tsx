@@ -2,6 +2,7 @@ import {
     addActivity,
     addTrustedDomain,
     createRoomTargetPage,
+    createTabSnapshotFromBrowserTab,
     mergeRoomTargetPageForFocus,
     formatTimeAgo,
     getFocusRequestTitle,
@@ -22,6 +23,7 @@ import {
 } from '@/lib/sync-state';
 import { useEffect, useState } from 'preact/hooks';
 import { createInviteUrl, decodeInviteEnvelope } from '@bsync/invite';
+import { getPublicWebOrigin } from '@/lib/public-web-origin';
 import './App.css';
 import { SettingsPanel } from './SettingsPanel';
 import logoUrl from '/logo.svg';
@@ -345,9 +347,7 @@ function App() {
     protocolSession.serverUrl
       ? (() => {
           try {
-            const publicWebOrigin =
-              import.meta.env.WXT_PUBLIC_WEB_ORIGIN ||
-              (ALLOW_LOCAL_INVITES ? 'http://localhost:4175' : '');
+            const publicWebOrigin = getPublicWebOrigin(import.meta.env.WXT_PUBLIC_WEB_ORIGIN);
             if (!publicWebOrigin) return null;
             return createInviteUrl(
               publicWebOrigin,
@@ -402,7 +402,8 @@ function App() {
   };
 
   const focusActiveTab = async () => {
-    const currentTabState = getActiveTabState();
+    const [activeTab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+    const currentTabState = activeTab ? createTabSnapshotFromBrowserTab(activeTab) : null;
     if (!currentTabState?.url) {
       await commit(
         (current) => ({

@@ -1,4 +1,4 @@
-@import '@bsync/ui/styles.css';
+@import '@bsync/ui/tokens.css';
 
 :host {
   pointer-events: none !important;
@@ -8,19 +8,7 @@
   width: auto !important;
   height: auto !important;
   overflow: visible !important;
-}
-
-html,
-body {
-  position: fixed !important;
-  inset: 0 !important;
-  width: auto;
-  height: auto;
-  min-width: 100%;
-  min-height: 100%;
-  margin: 0;
-  overflow: visible;
-  pointer-events: none;
+  font-synthesis: none;
 }
 
 .bsync-overlay {
@@ -35,7 +23,7 @@ body {
   border: 1px solid var(--border-default);
   border-radius: 1px;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 13px;
   user-select: none;
   z-index: 9999;
 }
@@ -76,7 +64,7 @@ body {
   color: var(--accent-magenta);
   border-left: 1px solid var(--border-default);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.1em;
 }
 
@@ -93,7 +81,7 @@ body {
   grid-column: 1 / -1;
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.08em;
   text-align: right;
   text-transform: uppercase;
@@ -103,7 +91,7 @@ body {
   overflow: hidden;
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 400;
   text-overflow: ellipsis;
   text-transform: uppercase;
@@ -125,7 +113,7 @@ body {
   border: 1px solid var(--border-default);
   border-radius: 1px;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
@@ -145,8 +133,8 @@ body {
 .bsync-body { display: grid; gap: 9px; padding: 10px; background: var(--bg-1); }
 .bsync-compact-summary { display: none; }
 .bsync-room { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.bsync-room span { color: var(--accent-cyan); font-family: var(--font-mono); font-size: 14px; }
-.bsync-room small, .bsync-grid small { color: var(--text-muted); font-family: var(--font-mono); font-size: 9px; text-transform: uppercase; }
+.bsync-room span { color: var(--accent-cyan); font-family: var(--font-mono); font-size: 15px; }
+.bsync-room small, .bsync-grid small { color: var(--text-muted); font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; }
 
 .bsync-focus-request,
 .bsync-detached {
@@ -160,13 +148,13 @@ body {
 
 .bsync-detached { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 6%, var(--surface-0)); }
 .bsync-detached > div, .bsync-focus-request > div { display: grid; gap: 3px; min-width: 0; }
-.bsync-detached strong, .bsync-focus-request strong { font-size: 11px; }
-.bsync-detached small { color: var(--danger); font-size: 9px; }
+.bsync-detached strong, .bsync-focus-request strong { font-size: 12px; }
+.bsync-detached small { color: var(--danger); font-size: 10px; }
 .bsync-detached .is-primary { justify-self: start; }
-.bsync-focus-page-title, .bsync-focus-page-url { overflow: hidden; color: var(--text-secondary); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.bsync-focus-page-title, .bsync-focus-page-url { overflow: hidden; color: var(--text-secondary); font-family: var(--font-mono); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 
 .bsync-focus-trust { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
-.bsync-focus-trust > span { color: var(--text-secondary); font-size: 9px; }
+.bsync-focus-trust > span { color: var(--text-secondary); font-size: 10px; }
 .bsync-trust-switch-control { position: relative; width: 32px; height: 18px; flex: 0 0 auto; }
 .bsync-trust-switch-control input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .bsync-trust-switch-track { display: block; width: 32px; height: 18px; background: var(--bg-0); border: 1px solid var(--border-default); border-radius: 1px; }
@@ -180,8 +168,8 @@ body {
 .bsync-progress span { display: block; height: 100%; min-width: 2px; background: var(--success); transition: width var(--transition-fast); }
 .bsync-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .bsync-grid div { display: grid; gap: 2px; min-width: 0; padding: 7px; background: var(--surface-0); border: 1px solid var(--border-subtle); }
-.bsync-grid strong { overflow: hidden; font-family: var(--font-mono); font-size: 11px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
-.bsync-page { margin: 0; overflow: hidden; color: var(--text-secondary); font-size: 10px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.bsync-grid strong { overflow: hidden; font-family: var(--font-mono); font-size: 12px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.bsync-page { margin: 0; overflow: hidden; color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .bsync-actions { display: flex; align-items: center; gap: 6px; }
 
 .bsync-overlay.is-compact { width: 300px; }
@@ -194,13 +182,13 @@ body {
 .bsync-compact-summary > span:nth-child(3) { grid-column: span 2; border-top: 1px solid var(--border-subtle); border-left: 0; }
 .bsync-compact-summary > span:nth-child(4) { border-top: 1px solid var(--border-subtle); border-left: 0; }
 .bsync-compact-summary > span:nth-child(5) { border-top: 1px solid var(--border-subtle); }
-.bsync-compact-summary small { color: var(--text-muted); font-family: var(--font-mono); font-size: 7px; letter-spacing: 0.06em; text-transform: uppercase; }
-.bsync-compact-summary strong { overflow: hidden; font-family: var(--font-mono); font-size: 8px; font-weight: 400; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.bsync-compact-summary small { color: var(--text-muted); font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; }
+.bsync-compact-summary strong { overflow: hidden; font-family: var(--font-mono); font-size: 9px; font-weight: 400; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 
 .bsync-drop-guides { position: fixed; inset: 0; pointer-events: none; z-index: 9998; background: rgba(7, 9, 13, 0.45); opacity: 0; transition: opacity var(--transition-fast); }
 .bsync-drop-guides.is-visible { opacity: 1; }
 .bsync-drop-guides.is-entering, .bsync-drop-guides.is-exiting { opacity: 0; }
-.bsync-drop-zone { position: fixed; display: grid; place-items: center; color: var(--text-muted); background: rgba(14, 19, 27, 0.45); border: 1px dashed var(--border-default); border-radius: 1px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.08em; opacity: 0.5; transition: opacity var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast); }
+.bsync-drop-zone { position: fixed; display: grid; place-items: center; color: var(--text-muted); background: rgba(14, 19, 27, 0.45); border: 1px dashed var(--border-default); border-radius: 1px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; opacity: 0.5; transition: opacity var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast); }
 .bsync-drop-zone span { pointer-events: none; }
 .bsync-drop-zone.is-current { opacity: 0.65 !important; border-color: var(--accent-cyan); }
 .bsync-drop-zone.is-hinted { opacity: 0.75 !important; color: var(--text-primary); border-color: var(--accent-cyan); }

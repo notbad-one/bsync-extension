@@ -1,5 +1,17 @@
 import preact from '@preact/preset-vite';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
+
+const developmentStyleNonce = 'bsync-vite-dev';
+
+function developmentCspPlugin(): Plugin {
+  return {
+    name: 'bsync-development-csp',
+    transformIndexHtml(html) {
+      return html.replace("style-src 'self'", `style-src 'self' 'nonce-${developmentStyleNonce}'`);
+    },
+  };
+}
 
 function hashAssetList(assets: string[]): string {
   let hash = 5381;
@@ -61,8 +73,13 @@ self.addEventListener('fetch', (event) => {
   };
 }
 
-export default defineConfig({
-  plugins: [preact(), serviceWorkerPlugin()],
+export default defineConfig(({ command }) => ({
+  plugins: [tailwindcss(), preact(), command === 'serve' && developmentCspPlugin(), serviceWorkerPlugin()],
+  html: command === 'serve' ? { cspNonce: developmentStyleNonce } : undefined,
+  server: {
+    port: 5173,
+    strictPort: true,
+  },
   build: {
     rollupOptions: {
       input: {
@@ -72,4 +89,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
