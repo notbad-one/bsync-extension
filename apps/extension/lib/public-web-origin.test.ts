@@ -1,3 +1,4 @@
+// @ts-expect-error Bun's test runner provides this module; extension builds do not include Bun types.
 import { describe, expect, test } from 'bun:test';
 import { createInviteUrl } from '@bsync/invite';
 import { getPublicWebOrigin } from './public-web-origin';
