@@ -41,43 +41,49 @@ The server and web repositories keep their own copies of the shared code. Apply 
 repository and `bsync-server`. Apply invite codec and UI token changes here
 and in `bsync-web`.
 
-## Chrome Web Store release
+## Versioned releases
 
-Run the `Publish Chrome Web Store` workflow manually. It can bump `package.json`,
-build the Chrome zip, upload it through the Chrome Web Store API, publish it, and push a matching
-`vX.Y.Z` tag.
+Use **Release extension** on `main` to prepare a shared Chrome and Firefox
+version from `package.json`. Choose `patch`, `minor`, `major`, or `none` for an
+untagged version. A dry run builds both ZIPs, lints Firefox, rebuilds it from
+the source archive and saves the packages with SHA-256 checksums. If both
+public URLs are unset, a branch preview uses local endpoints.
 
-Authentication uses a Google Cloud service account linked in the Chrome Web Store Developer
-Dashboard. This replaces the older OAuth client ID, client secret, and refresh token flow.
+Configure the following Actions variables before a production release.
 
-`Client ID for Chrome Extension` in Google Cloud Console is only for OAuth inside the extension
-itself (`chrome.identity`). It has no client secret and is not used for CI publishing.
+- `DEFAULT_SYNC_SERVER` is the WSS relay for **creating** a room. A guest
+  connects to the validated `serverUrl` in the invitation.
+- `PUBLIC_WEB_ORIGIN` is the HTTPS origin used to generate links and authorize
+  the web bridge on `/invite`.
+- `WXT_FIREFOX_EXTENSION_ID` is the public Firefox GUID. It defaults to
+  `bsync@badtochka` and must match the AMO listing. A repository secret of the
+  same name is also supported. This value goes into the public manifest.
 
-Required GitHub variables or secrets:
+Disable **dry_run** to commit the version and public settings, push `main`
+and `vX.Y.Z` atomically after validation, and create a GitHub Release. Its
+assets are the Chrome ZIP, unsigned Firefox ZIP, Firefox review sources and
+`SHA256SUMS`. The current relay image must have built successfully.
 
-- `CHROME_EXTENSION_ID`
-- `CHROME_PUBLISHER_ID`
+You can also push a `vX.Y.Z` tag on a commit in `main` with that exact version
+and a production `release-config.json`. Tag builds use the recorded settings.
+Tag pushes publish to GitHub only. To retry after a tag was pushed, run
+**Release extension** on that tag with `none`. Older versions are rejected
+and published assets are preserved.
 
-Required GitHub secrets:
+### Optional store submission
 
-- `CHROME_SERVICE_ACCOUNT_KEY` - JSON key for a service account added under Account in the
-  Chrome Web Store Developer Dashboard
+On a live manual release, set **stores** to `firefox`, `chrome` or `both`.
+The default is `none`. Both store jobs download the checksummed packages
+from the GitHub Release and can run independently. For a retry, select the
+release tag in the corresponding store workflow. Only releases with the
+browser ZIPs, sources and checksums support this path.
 
-## Firefox Add-ons release
-
-Run the `Publish Firefox Add-on` workflow manually from a `v*` tag, or let the Chrome release
-workflow explicitly dispatch it from the immutable tag it creates. Tag pushes alone do not publish.
-
-Production Firefox runs build and publish only an existing `vX.Y.Z` tag that matches the extension
-version and belongs to `main`. Version creation remains centralized in the Chrome release workflow;
-manual Firefox runs are useful for dry-run validation or retrying an existing release tag.
-
-Required GitHub variables or secrets:
-
-- `WXT_FIREFOX_EXTENSION_ID` - Firefox GUID in `{UUID}` or email-like form, for example
-  `bsync@badtochka`; it must match the AMO listing
-
-Required GitHub secrets:
-
-- `FIREFOX_JWT_ISSUER`
-- `FIREFOX_JWT_SECRET`
+- **Publish Firefox Add-on** needs the secrets `FIREFOX_JWT_ISSUER` and
+  `FIREFOX_JWT_SECRET`. It defaults to `listed`. Manual runs can select
+  `unlisted` or validate AMO credentials with **dry_run**.
+- **Publish Chrome Web Store** needs `CHROME_EXTENSION_ID` and
+  `CHROME_PUBLISHER_ID` as variables or secrets, and the secret
+  `CHROME_SERVICE_ACCOUNT_KEY` containing the JSON key for a service account
+  linked in the Chrome Web Store Developer Dashboard. Manual runs can
+  disable **publish** to upload only. A dry run checks item settings and
+  the ZIP without authenticating or uploading.
