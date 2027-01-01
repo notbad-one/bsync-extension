@@ -41,7 +41,7 @@ import {
   shouldAcceptServerSequence,
 } from '@/lib/connection/reconnect-policy';
 import { ConnectionManager } from '@/lib/sync-protocol/connection-manager';
-import { shouldShowOverlayInActiveTab } from '@/lib/overlay-target';
+import { getOverlayState } from '@/lib/overlay-target';
 import {
   MediaRegistry,
   type MediaCandidateIdentity,
@@ -228,14 +228,8 @@ export default defineBackground(() => {
   let initializationPromise: Promise<unknown> = Promise.resolve();
   let connection: ConnectionManager<BsyncWsServerMessage, BsyncWsClientMessage>;
 
-  const stateForOverlayTab = (state: SyncState, tabId: number, activeTabId: number | null) => ({
-    ...resolveSyncState(state),
-    overlayVisible: shouldShowOverlayInActiveTab(
-      resolveSyncState(state),
-      activeProtocolSession,
-      tabId === activeTabId,
-    ),
-  });
+  const stateForOverlayTab = (state: SyncState, tabId: number, activeTabId: number | null) =>
+    getOverlayState(resolveSyncState(state), activeProtocolSession, tabId === activeTabId);
 
   const syncOverlayToActiveTab = async (state: SyncState) => {
     const [activeTab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });

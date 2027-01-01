@@ -51,7 +51,13 @@ export function canonicalRoomPageUrl(url: string): string | null {
   const normalizedAuthority = normalizeRoomAuthority(authority);
   if (!normalizedAuthority) return null;
   const pathname = normalizeRoomPath(rawPathname);
-  const query = normalizeRoomQuery(rawQuery);
+  // YouTube sometimes adds themeRefresh on just one peer after a page load.
+  const isYouTubeWatch = pathname === '/watch' && /^(?:www\.|m\.)?youtube\.com$/.test(normalizedAuthority);
+  const query = normalizeRoomQuery(
+    isYouTubeWatch
+      ? rawQuery?.split('&').filter((part) => part.split('=', 1)[0] !== 'themeRefresh').join('&')
+      : rawQuery,
+  );
   return `${protocol.toLowerCase()}//${normalizedAuthority}${pathname}${query ? `?${query}` : ''}`;
 }
 

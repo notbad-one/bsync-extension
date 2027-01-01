@@ -1,5 +1,5 @@
 {
-  "syncServer": "ws://localhost:8787",
-  "publicWebOrigin": "http://localhost:4175",
+  "syncServer": "wss://sync.notbad.one",
+  "publicWebOrigin": "https://connect.notbad.one",
   "firefoxExtensionId": "bsync@badtochka"
 }

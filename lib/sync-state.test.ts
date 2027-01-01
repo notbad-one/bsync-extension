@@ -63,6 +63,17 @@ describe('normalized room URLs', () => {
     expect(isRoomTargetUrl(target, 'https://www.example.com/another?a=1&b=2')).toBe(false);
   });
 
+  test('matches a YouTube theme refresh without conflating videos or playlists', () => {
+    const url = 'https://www.youtube.com/watch?v=clip&list=a';
+    const target = createRoomTargetPage({ title: 'Clip', url, hostname: 'www.youtube.com' });
+    expect(isRoomTargetUrl(target, `${url}&themeRefresh=1`)).toBe(true);
+    expect(isRoomTargetUrl(target, 'https://www.youtube.com/watch?themeRefresh=1&list=a&v=clip')).toBe(true);
+    expect(isRoomTargetUrl(target, 'https://www.youtube.com/watch?v=other&list=a&themeRefresh=1')).toBe(false);
+    expect(isRoomTargetUrl(target, 'https://www.youtube.com/watch?v=clip&list=b&themeRefresh=1')).toBe(false);
+    const other = 'https://example.com/watch?themeRefresh=1';
+    expect(normalizeSyncUrl(other)).toBe(other);
+  });
+
   test('preserves YouTube Music watch parameters and distinguishes another target', () => {
     const url = 'https://music.youtube.com/watch?v=pLgeUojJdYE&list=OLAK5uy_nqaRYnkkLZwSnWDZv2gBM5TBzZ6D9h1iY';
     const target = createRoomTargetPage({ title: 'Album', url, hostname: 'music.youtube.com' });
